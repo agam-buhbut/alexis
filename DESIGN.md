@@ -4,9 +4,9 @@ A teaching example for a system design course: a Netflix-style media streaming
 service. A server holds media files and streams them to mobile and desktop
 clients.
 
-This document records **scope only**. Architecture decisions are made by the
-course instructor; anything not yet decided is listed under
-[Open Decisions](#open-decisions) rather than assumed here.
+This document records **scope and decisions**. All architecture decisions are
+made by the course instructor and recorded here; implementation follows them
+rather than reinterpreting them.
 
 ---
 
@@ -68,27 +68,78 @@ course instructor; anything not yet decided is listed under
 
 ## Explicit Non-Goals
 
-- **Real DRM.** No licensed CDM (Widevine / FairPlay / PlayReady) integration.
-  Download encryption, screenshot protection, and key handling are *modeled* —
-  a working shape with a stubbed trust boundary, not a system that would resist
-  a determined attacker. This is a teaching exercise, not a content-protection
-  product.
+- **Licensed DRM.** No Widevine / FairPlay / PlayReady CDM integration. The
+  protection path uses real cryptography with device-bound keys (see
+  [Decisions](#decisions)), but without a hardware-backed CDM a determined
+  attacker with control of the client can recover keys. This is a teaching
+  exercise, not a content-protection product, and the gap is named on purpose.
 
 ---
 
-## Open Decisions
+## Decisions
 
-Held for the instructor; not to be filled in by implementation.
+| Area | Decision |
+|---|---|
+| Server stack | Python, FastAPI. Flat package layout, `tests/` alongside. |
+| Structure | Modular monolith — one deployable, hard internal module boundaries (catalog, entitlement, watch-state, billing, playback). |
+| Streaming protocol | DASH only. |
+| Infrastructure | Emulated locally via `docker-compose`: nginx as load balancer and edge cache, a local queue for transcode jobs, MinIO for object storage. Students can run it and break it. |
+| Storage | Postgres (catalog, accounts, billing, watch state), Redis (cache, sessions), MinIO (media blobs). |
+| Watch-state conflicts | Last-write-wins by timestamp. Simple to implement and explain; the accepted cost is that a device that synced later can rewind a user who watched further elsewhere. |
+| Download protection | Real AES encryption with keys bound to a registered device identity. No CDM, no hardware attestation. |
+| Clients | Web client as the single stand-in for desktop and mobile. DASH plays natively via dash.js. |
 
-- Language, framework, and repository layout.
-- Service boundaries — monolith, modular monolith, or separate services; and
-  which calls are synchronous vs. queued.
-- Streaming protocol — HLS, DASH, or both.
-- Storage choices per data class: catalog (read-heavy, cacheable), watch state
-  (write-heavy, per-user), accounts, and media blobs.
-- Watch-state conflict resolution rule (last-write-wins by timestamp, furthest
-  position, or otherwise).
-- Where the modeled DRM trust boundary sits, and how much of it the clients
-  actually implement.
-- Deployment target and whether infrastructure (CDN, load balancer, queue) is
-  real, emulated locally, or diagrammed only.
+### Consequences worth teaching
+
+- **Web-only client** weakens two lessons by construction: offline downloads
+  and screenshot protection are both far weaker in a browser than in a native
+  app. Treat the browser implementations as demonstrations of the *shape*, and
+  discuss the native equivalents in the design rather than the code.
+- **Last-write-wins** will visibly rewind playback position under the right
+  demo, which is a feature for teaching — show the failure, then discuss
+  furthest-position and per-device-log alternatives.
+
+---
+
+## Git Workflow
+
+The repository is itself part of the exercise: it demonstrates the branching
+and review discipline expected on a production service.
+
+### Branches
+
+| Branch | Role |
+|---|---|
+| `main` | Production. Protected. Never committed to directly. |
+| `staging` | Release candidate. Mirrors what is about to ship to `main`. |
+| `dev` | Integration branch. All feature work merges here first. |
+| `feature/<slug>` | One branch per unit of work, cut from `dev`. |
+| `fix/<slug>` | Bug fixes, cut from `dev`. |
+| `hotfix/<slug>` | Urgent production fixes, cut from `main`, merged to `main` **and** back into `dev`. |
+
+### Flow
+
+```
+feature/* ──▶ dev ──▶ staging ──▶ main
+hotfix/*  ──────────────────────▶ main ──▶ (back-merge to dev)
+```
+
+### Rules
+
+- No direct pushes to `main` or `staging`; both are protected.
+- Every change reaches `dev` through a pull request with at least one review.
+- CI must pass before merge: `black`, `isort`, `ruff`, `pylint`, `pyright`,
+  `pytest`.
+- Feature branches are short-lived and rebased on `dev` before merge.
+- Commit messages: imperative mood, one logical change per commit.
+- Tags on `main` mark releases.
+
+### Branch protection
+
+Protection rules on `main` and `staging` are configured in the GitHub
+repository settings, not in this repository. They are part of the exercise and
+must be enabled manually:
+
+- Require a pull request before merging, with at least one approval.
+- Require status checks to pass.
+- Block force pushes and branch deletion.
