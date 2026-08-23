@@ -110,7 +110,7 @@ and review discipline expected on a production service.
 
 | Branch | Role |
 |---|---|
-| `main` | Production. Protected. Never committed to directly. |
+| `main` | Production. Never committed to directly. |
 | `staging` | Release candidate. Mirrors what is about to ship to `main`. |
 | `dev` | Integration branch. All feature work merges here first. |
 | `feature/<slug>` | One branch per unit of work, cut from `dev`. |
@@ -126,7 +126,7 @@ hotfix/*  ──────────────────────▶ 
 
 ### Rules
 
-- No direct pushes to `main` or `staging`; both are protected.
+- No direct pushes to `main` or `staging`.
 - Every change reaches `dev` through a pull request with at least one review.
 - CI must pass before merge: `black`, `isort`, `ruff`, `pylint`, `pyright`,
   `pytest`.
@@ -136,10 +136,6 @@ hotfix/*  ──────────────────────▶ 
 
 ### Branch protection
 
-Protection rules on `main` and `staging` are configured in the GitHub
-repository settings, not in this repository. They are part of the exercise and
-must be enabled manually:
-
-- Require a pull request before merging, with at least one approval.
-- Require status checks to pass.
-- Block force pushes and branch deletion.
+Not enabled on this repository. The rules above are followed by convention so
+the history stays readable as a teaching artifact; on a real production service
+they would be enforced by GitHub branch protection on `main` and `staging`.
