@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, staging, dev]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Same .venv layout as a local checkout, so pyright resolves imports the
+      # same way in CI as it does on a developer machine.
+      - run: python -m venv .venv
+      - run: .venv/bin/pip install -e ".[dev]"
+
+      - run: .venv/bin/black --check .
+      - run: .venv/bin/isort --check-only .
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/pylint alexis
+      - run: .venv/bin/pyright
+      - run: .venv/bin/pytest

@@ -87,6 +87,9 @@ rather than reinterpreting them.
 | Storage | Postgres (catalog, accounts, billing, watch state), Redis (cache, sessions), MinIO (media blobs). |
 | Watch-state conflicts | Last-write-wins by timestamp. Simple to implement and explain; the accepted cost is that a device that synced later can rewind a user who watched further elsewhere. |
 | Download protection | Real AES encryption with keys bound to a registered device identity. No CDM, no hardware attestation. |
+| Rendition ladder | Two rungs: 480p and 1080p. Enough to demonstrate ABR switching with a classroom-speed transcode. |
+| Transcoding | `ffmpeg`, installed in the worker container. Real transcodes, real DASH segments. |
+| Auth | Opaque session cookie, session state in Redis. Server-side revocation makes the anti-sharing and concurrent-stream lessons concrete. |
 | Clients | Web client as the single stand-in for desktop and mobile. DASH plays natively via dash.js. |
 
 ### Consequences worth teaching
