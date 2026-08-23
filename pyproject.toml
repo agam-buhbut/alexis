@@ -6,6 +6,10 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0",
+    "alembic>=1.14",
+    "psycopg[binary]>=3.2",
+    "boto3>=1.35",
 ]
 
 [project.optional-dependencies]
@@ -17,6 +21,7 @@ dev = [
     "pyright>=1.1",
     "pytest>=8",
     "httpx>=0.27",
+    "boto3-stubs[s3]>=1.35",
 ]
 
 [tool.black]
@@ -25,6 +30,11 @@ target-version = ["py312"]
 
 [tool.isort]
 profile = "black"
+
+[tool.pylint.messages_control]
+# SQLAlchemy models and Pydantic schemas are data declarations; the public-method
+# count says nothing useful about them.
+disable = ["too-few-public-methods"]
 
 [tool.pyright]
 typeCheckingMode = "standard"
