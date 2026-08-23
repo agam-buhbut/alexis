@@ -7,7 +7,10 @@ added as their slices land; this file wires them into a single FastAPI app.
 
 from fastapi import FastAPI
 
+from alexis.ingest.router import router as ingest_router
+
 app = FastAPI(title="Alexis")
+app.include_router(ingest_router)
 
 
 @app.get("/health")

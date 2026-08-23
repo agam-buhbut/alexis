@@ -15,11 +15,16 @@ services:
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql://alexis:alexis@postgres:5432/alexis
+      DATABASE_URL: postgresql+psycopg://alexis:alexis@postgres:5432/alexis
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: alexis
       S3_SECRET_KEY: alexis-dev-secret
+      DROP_DIR: /drop
+    volumes:
+      # Drop media here as <Series Name>/S01E02 - Title.mp4, then
+      # POST /admin/ingest/scan to register and transcode it.
+      - ./drop:/drop:ro
     depends_on:
       - postgres
       - redis
